@@ -126,6 +126,7 @@ extern "C" LLVM_ABI LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRISCVTarget() {
   initializeRISCVPostLegalizerCombinerPass(*PR);
   initializeMachineKCFILegacyPass(*PR);
   initializeRISCVDeadRegisterDefinitionsPass(*PR);
+  initializeRISCVSafeLoadPass(*PR);
   initializeRISCVLateBranchOptPass(*PR);
   initializeRISCVMakeCompressibleOptPass(*PR);
   initializeRISCVQCRelaxMarkingPass(*PR);
@@ -618,6 +619,12 @@ void RISCVPassConfig::addPreEmitPass2() {
 
   if (EnableCFIInstrInserter)
     addPass(createCFIInstrInserter());
+
+  // as late as possible, right before emission
+  // earlier optimization has already run and nothing downstream (sotto di noi)can (es expand and) produce a
+  // load our pass never sees, and nothing upstream silently skips a SAFE_*
+  // opcode it doesn't recognize and doesnt optimize.
+  addPass(createRISCVSafeLoadPass());
 }
 
 void RISCVPassConfig::addMachineSSAOptimization() {
